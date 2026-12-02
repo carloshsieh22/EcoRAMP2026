@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>__CSS__</style>
+</head>
+<body>
+<header class="top">
+  <div class="titles">
+    <h1>__TITLE__</h1>
+    <p class="sub">Existing U.S. power plants (EIA-860, 2025) and transmission lines (HIFLD). Use the panel to filter; click a plant for details.</p>
+  </div>
+  <div class="kpis" id="kpis" aria-live="polite"></div>
+</header>
+
+<main class="layout">
+  <aside class="panel" id="panel">
+    <section>
+      <label class="h" for="search">Find a plant</label>
+      <input id="search" type="search" placeholder="Type a plant name…" autocomplete="off">
+      <ul id="results" class="results" hidden></ul>
+    </section>
+
+    <section id="plantCard" class="card" hidden></section>
+
+    <section>
+      <div class="h">Layers</div>
+      <div id="layers" class="opts"></div>
+    </section>
+
+    <section>
+      <div class="h">Where</div>
+      <label class="field">State
+        <select id="state"><option value="-1">All states</option></select></label>
+      <label class="field"><span>NERC region <span class="hint" title="NERC regions are the reliability areas that oversee the bulk power grid">ⓘ</span></span>
+        <select id="nerc"><option value="-1">All regions</option></select></label>
+    </section>
+
+    <section>
+      <div class="h">Plant status</div>
+      <div id="statuses" class="opts"></div>
+      <p class="note">Faded dots: no operating capacity in that technology (only standby / out of service).</p>
+    </section>
+
+    <section>
+      <div class="h">Technology
+        <span class="links"><button id="allTech" class="link">All</button> · <button id="noTech" class="link">None</button></span></div>
+      <div id="techs" class="opts swatches"></div>
+    </section>
+
+    <section>
+      <div class="h">Capacity <span class="hint" title="Capacity of each technology at a plant, counting only the statuses ticked above">ⓘ</span></div>
+      <div class="sl"><span>Min</span><input type="range" id="lo" step="0.05"></div>
+      <div class="sl"><span>Max</span><input type="range" id="hi" step="0.05"></div>
+      <div class="marks"><span>0</span><span>1</span><span>10</span><span>100</span><span>1k</span><span>10k MW</span></div>
+      <div id="capLabel" class="note"></div>
+    </section>
+
+    <section id="voltSection">
+      <div class="h">Transmission voltage</div>
+      <div id="volts" class="opts swatches"></div>
+      <p class="note">Low-voltage and unknown lines start hidden to keep the national view readable. Lines are not filtered by state.</p>
+    </section>
+
+    <button id="reset" class="btn">Reset all filters</button>
+  </aside>
+
+  <section class="mapwrap"><div id="map"></div>
+    <div id="lineTip" class="tip" hidden></div>
+    <div id="mapMsg" class="mapmsg" role="status" hidden></div></section>
+</main>
+
+<section class="charts">
+  <div class="cardbox">
+    <h2>Installed capacity by state</h2>
+    <p class="note" id="stateNote"></p>
+    <div id="stateChart"></div>
+  </div>
+  <div class="cardbox">
+    <h2>Capacity by technology</h2>
+    <p class="note" id="techNote"></p>
+    <div id="techChart"></div>
+  </div>
+</section>
+
+<section class="cardbox tablebox">
+  <div class="tablehead">
+    <h2>State summary</h2>
+    <button id="download" class="btn small">Download CSV</button>
+  </div>
+  <p class="note">Current filters applied (except the state filter). Click a row to focus that state.</p>
+  <div class="tablescroll"><table id="stateTable"></table></div>
+</section>
+
+<footer class="foot">
+  Sources: U.S. EIA Form 860 (2025), HIFLD Electric Power Transmission Lines (ORNL, through Sept 2024).
+  Capacity is nameplate. Plant counts are unique plants: a plant with several technologies counts once in totals.
+  Totals for all three existing statuses match EIA's Electric Power Annual 2025 (Table 4.3) exactly: 1,376.7 GW nameplate.
+  EIA headline figures often quote net summer capacity (1,283.8 GW), which is lower. Small rooftop solar (&lt; 1 MW) is not included.
+  State borders: U.S. Census Bureau (2024). About 62% of line voltages were inferred by HIFLD.
+</footer>
+
+<script>__PLOTLY__</script>
+<script>const P = __PAYLOAD__;</script>
+<script>__CORE_JS__</script>
+<script>__UI_JS__</script>
+</body></html>

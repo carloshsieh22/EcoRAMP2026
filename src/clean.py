@@ -3,8 +3,9 @@ import logging
 
 import pandas as pd
 
-from config import (GENERATOR_COLUMNS, LAT_RANGE, LON_RANGE, PLANT_COLUMNS,
-                    STATUS_CODES, TECH_GROUPS)
+from config import (EXISTING_STATUS_GROUPS, GENERATOR_COLUMNS, LAT_RANGE,
+                    LON_RANGE, PLANT_COLUMNS, STATUS_CODES, TECH_GROUP_TIERS,
+                    TECH_GROUPS)
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +62,7 @@ def clean_generators(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     df["status_group"] = df["status_code"].map(lambda s: STATUS_CODES[s][0], na_action="ignore")
     df["status_description"] = df["status_code"].map(lambda s: STATUS_CODES[s][1], na_action="ignore")
     df["tech_group"] = df["technology"].map(TECH_GROUPS)
+    df["tier"] = df["tech_group"].map(TECH_GROUP_TIERS)
 
     reason = pd.Series(pd.NA, index=df.index, dtype="string")
     reason[~(df["nameplate_mw"] > 0)] = "missing or non-positive capacity"
@@ -91,7 +93,7 @@ def summarize_plants(gens: pd.DataFrame, plants: pd.DataFrame) -> pd.DataFrame:
                            values="nameplate_mw", aggfunc="sum", fill_value=0))
     mw.columns = [f"{c.lower().replace(' / ', '_').replace(' ', '_')}_mw" for c in mw.columns]
 
-    existing = gens[gens["status_group"].isin(["Operating", "Standby / Out of Service"])]
+    existing = gens[gens["status_group"].isin(EXISTING_STATUS_GROUPS)]
     # Primary tech = largest MW among existing units; fall back to all units.
     def primary(g):
         return (g.groupby("tech_group")["nameplate_mw"].sum().idxmax())
@@ -99,7 +101,7 @@ def summarize_plants(gens: pd.DataFrame, plants: pd.DataFrame) -> pd.DataFrame:
     fallback = gens.groupby("plant_code").apply(primary, include_groups=False)
     primary_tech = primary_tech.reindex(fallback.index).fillna(fallback)
 
-    order = ["Operating", "Standby / Out of Service", "Proposed", "Retired", "Canceled / Postponed"]
+    order = ["Operating", "Standby", "Out of Service", "Proposed", "Retired", "Canceled / Postponed"]
     rank = gens["status_group"].map({s: i for i, s in enumerate(order)})
     plant_status = gens.assign(rank=rank).groupby("plant_code")["rank"].min().map(dict(enumerate(order)))
 
@@ -125,6 +127,7 @@ def validate(gens: pd.DataFrame, plants: pd.DataFrame, summary: pd.DataFrame) ->
         "capacity > 0": (gens["nameplate_mw"] > 0).all(),
         "every generator has tech_group": gens["tech_group"].notna().all(),
         "every generator has status_group": gens["status_group"].notna().all(),
+        "every tech_group has a tier": set(TECH_GROUPS.values()) <= set(TECH_GROUP_TIERS),
         "summary MW matches generator MW": abs(
             summary.filter(like="_mw").to_numpy().sum() - gens["nameplate_mw"].sum()) < 1e-6,
     }
